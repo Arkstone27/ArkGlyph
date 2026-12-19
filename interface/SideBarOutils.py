@@ -4,6 +4,7 @@ from PySide6.QtGui import QCursor, QDrag, QPixmap, QPainter
 
 from interface.traitement_style import icones, couleurs_hexs, IconLabel, Icon, creation_btn_simple
 from interface.gestion_processus import gestion_processus
+from gestion_lot.download_lot import is_valide
 
 class SideBarOutils(QFrame):
     def __init__(self, fenetre_principale):
@@ -76,26 +77,54 @@ class SideBarOutils(QFrame):
 
 
 class WidgetDownload(QWidget):
-    def __init__(self, sidebar: SideBarOutils):
-        super().__init__()
-        self.sidebar = sidebar 
+    def __init__(self, parent, centrer=False):
+        super().__init__(parent)
+        self.parent = parent 
+        self.actif = True
 
         # Widgets
-        self.line_edit = QLineEdit(parent=self, placeholderText="url")
-        self.line_edit.textChanged.connect(self.line_edit.setToolTip)
+        self.line_edit = QLineEdit(parent=self, placeholderText="https://archives.calvados.fr/")
+        self.line_edit.setMaximumWidth(400)
+        self.line_edit.textChanged.connect(self.changement_texte)
+        self.line_edit.returnPressed.connect(self.download_url)
 
         self.btn_download = creation_btn_simple("global-search")
         self.btn_download.clicked.connect(self.download_url)
 
+        self.label_erreur = IconLabel(icones["warning"], "Url invalide !", 14, "MiniInfo")
+
         # Disposition
-        self.disposition = QHBoxLayout(self)
-        self.disposition.addWidget(self.line_edit)
-        self.disposition.addWidget(self.btn_download)
+        self.disposition = QVBoxLayout(self)
+
+        self.disposition_h = QHBoxLayout()
+        if centrer: self.disposition_h.addStretch(1)
+        self.disposition_h.addWidget(self.line_edit, 1)
+        self.disposition_h.addWidget(self.btn_download, 1)
+        if centrer: self.disposition_h.addStretch(1)
+
+        self.disposition.addLayout(self.disposition_h)
+        self.disposition.addWidget(self.label_erreur, alignment=Qt.AlignmentFlag.AlignCenter)
+
+        self.changement_texte("")
+        
+    def changement_texte(self, new_texte):
+        self.line_edit.setToolTip(new_texte)
+        valide = is_valide(new_texte)
+
+        self.btn_download.setEnabled(valide)
+        if valide or new_texte == "":
+            self.label_erreur.hide()
+        else:
+            self.label_erreur.show()
+
 
     def set_actif(self, actif: bool):
         self.btn_download.setEnabled(actif)
+        self.actif = actif
 
     def download_url(self):
+        if not self.actif:
+            return 
         self.set_actif(False)
         print("-"*50)
         gestion_processus.download_lot(self.line_edit.text())

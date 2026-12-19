@@ -174,17 +174,20 @@ class InfosNotif(QFrame):
             self.timer.start(temps_vanish)
 
 def coupure_intelligente(ligne, indice_max):
-    while ligne[indice_max] != " " or indice_max < 5:
+    while ligne[indice_max] != " " and indice_max > 0:
         indice_max -= 1
+    if indice_max == 0:
+        return 25
     return indice_max
 
 def clean_infos(infos: str):
     new_infos = " "
     lignes = infos.split("\n")
+    taille_max = 25
     
     for ligne in lignes:
-        while len(ligne) > 25:
-            indice_coupure = coupure_intelligente(ligne, 25)
+        while len(ligne) > taille_max:
+            indice_coupure = coupure_intelligente(ligne, taille_max)
             new_infos += ligne[:indice_coupure+1]
             new_infos += "\n"
             ligne = ligne[indice_coupure+1:]
@@ -207,9 +210,13 @@ class Gestion_Processus(QObject): # En parallèle
         self.liste_notifs = fenetre_principale.frame_centre.liste_notifs
 
         self.frame_ajout = fenetre_principale.frame_centre.frame_ajout
-        self.widget_download = fenetre_principale.sidebar_outils.widget_download
+        self.widget_download1 = fenetre_principale.sidebar_outils.widget_download
+        self.widget_download2 = self.frame_ajout.widget_download
 
     def download_lot(self, url_lot):
+        self.widget_download1.set_actif(False)
+        self.widget_download2.set_actif(False)
+
         self.info_processus_download: InfosProcessus = self.liste_processus.ajout_processus("Téléchargement")
         worker = DownloadWorker(url_lot)
 
@@ -230,12 +237,13 @@ class Gestion_Processus(QObject): # En parallèle
         print(status)
         self.sender()
         if reussite:
-            self.liste_notifs.ajout_notif("Téléchargement", status, False)
+            self.liste_notifs.ajout_notif("Téléchargement", status, False, 10000)
         else:
-            self.liste_notifs.ajout_notif("Attention !", status, True)
+            self.liste_notifs.ajout_notif("Attention !", status, True, 10000)
         self.liste_processus.fin_processus(self.info_processus_download)
 
-        self.widget_download.set_actif(True)
+        self.widget_download1.set_actif(True)
+        self.widget_download2.set_actif(True)
         self.frame_ajout.update_lots()
 
 class DownloadWorker(QRunnable):

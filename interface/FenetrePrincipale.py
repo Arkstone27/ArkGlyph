@@ -30,7 +30,7 @@ class FenetrePrincipal(QMainWindow):
         self.disposition = QHBoxLayout(self.frame_all)
         self.disposition.setContentsMargins(0,0,0,0)
 
-        self.disposition.addWidget(self.sidebar_outils)
+        self.disposition.addWidget(self.sidebar_outils, 1)
         self.disposition.addWidget(self.frame_centre)
 
         self.setCentralWidget(self.frame_all)

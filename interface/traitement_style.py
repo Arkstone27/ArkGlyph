@@ -11,10 +11,10 @@ palette = {
 
     "ptextsimple": "#ededee",
     "ptextmuted": "#69696f",
-    "pborder": "#232326",
+    "pborder": "#383152",
     "pseparator": "#303035",
 
-    "pgradient": "qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:0.273, stop:0 #303035, stop:1 #18181b)",
+    "pgradient": "qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:0.273, stop:0 #242428, stop:1 #18181b)",
 
     "pprimary": "#6b32f5",
     "psecondary": "#e5ff90",

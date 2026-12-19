@@ -6,8 +6,8 @@ from gestion_lot.Lot import creation_json
 
 def is_valide(url: str):
     try:
-        reponse = requests.head(url, timeout=5, allow_redirects=True)
-        return 200 <= reponse.status_code < 300
+        reponse = requests.head(url, timeout=5, allow_redirects=True, stream=True)
+        return 200 < reponse.status_code < 300 or reponse.status_code == 403
     except requests.RequestException:
         return False
 

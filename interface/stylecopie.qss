@@ -3,9 +3,9 @@
 }
 
 QFrame#fenetre {
-    border: 2px solid pbgall;
+    border: 2px solid pbgdark;
     border-radius: 12px;
-    background: pbgdark;
+    background: pbgall;
 }
 
 QFrame {
@@ -34,8 +34,14 @@ QLabel#texte {
     color: ptextmuted;
 }
 
+QLabel#MiniInfo {
+    background: transparent;
+    font-size: 14px;
+    color: ptextmuted;
+}
+
 QPushButton {
-    background: pbgall;
+    background: pbgdark;
     color: ptextmuted;
 
     border-radius: 6px;
@@ -54,7 +60,7 @@ QPushButton::hover {
 }
 
 QToolTip {
-    background: pbgdark;
+    background: pbgall;
     color: ptextmuted;
     border: none;
 
@@ -62,7 +68,7 @@ QToolTip {
 }
 
 QLineEdit {
-    background: pbgall;
+    background: pbgdark;
     font-size: 16px;
     color: ptextmuted;
 
@@ -114,7 +120,7 @@ QPushButton#Red::hover {
 }
 
 QScrollBar {
-    background: pbgall;
+    background: pbgdark;
     border-left: 1px solid pseparator;
     border-radius: 6px;
 }
@@ -172,13 +178,17 @@ QTabBar::tab::hover {
 }
 
 QTabBar::tab::selected {
-    background: pbglight;
-    border: 1px solid pprimlight;
+    background: pbgall;
+    border: 2px solid pborder;
     border-radius: 6px;
 }
 
+QTabBar::tab::selected::hover {
+    background: pbglight;
+}
+
 QFrame#Ajout, QGraphicsView {
-    background: pbgall;
+    background: pbgdark;
     border: 2px solid pborder;
     border-radius: 6px;
     margin-left: 6px;

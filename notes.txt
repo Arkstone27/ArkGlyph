@@ -1,0 +1,3 @@
+- Hover reveal trash
+- Animation de la disparition des notifs (barre en bas)
+- Animations tout court

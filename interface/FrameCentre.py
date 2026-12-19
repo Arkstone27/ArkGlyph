@@ -8,6 +8,8 @@ from interface.traitement_style import icones, IconLabels, SvgWidget, creation_b
 from interface.VueScene import VueScene, SceneLot
 from interface.gestion_processus import ListProcessus, ListNotifs
 
+from interface.SideBarOutils import WidgetDownload
+
 from gestion_lot.Lot import Lot, get_lots_saved, clean_date, clean_nom, clean_url
 class FrameCentre(QFrame):
     def __init__(self, fenetre_principal):
@@ -152,6 +154,7 @@ class FrameAjout(QFrame):
 
         # Widgets
         self.widget_load = SvgWidget("interface/resources/dark-icons/lot-load.svg", 100)
+        self.widget_download = WidgetDownload(self, True)
 
         self.label_lots = QLabel()
         self.label_lots.setObjectName("Titre")
@@ -169,6 +172,7 @@ class FrameAjout(QFrame):
         self.disposition_v = QVBoxLayout()
         self.disposition_v.addStretch(1)
         self.disposition_v.addWidget(self.widget_load, 1, Qt.AlignmentFlag.AlignCenter)
+        self.disposition_v.addWidget(self.widget_download)
 
         self.disposition_titre = QHBoxLayout()
         self.disposition_titre.addWidget(self.label_lots)
@@ -183,9 +187,27 @@ class FrameAjout(QFrame):
         self.disposition.addLayout(self.disposition_v, 5)
         self.disposition.addStretch(1)
 
+    def aucun_lot(self):
+        self.label_lots.hide()
+        self.btn_filtre.hide()
+        self.liste_lots.hide()
+
+        self.widget_download.show()
+
+    def plusieur_lots(self):
+        self.label_lots.show()
+        self.btn_filtre.show()
+        self.liste_lots.show()
+
+        self.widget_download.hide()
+
     def update_lots(self):
         self.lots = get_lots_saved(self.lots, self.liste_tri[self.indice_tri][0])
-        self.label_lots.setText(f"{len(self.lots)} Lots" if len(self.lots) else "Aucun Lot")
+        if len(self.lots) == 0:
+            self.aucun_lot()
+            return
+        self.plusieur_lots()
+        self.label_lots.setText(f"{len(self.lots)} Lots")
 
         self.liste_lots.clear()
         self.deflots, self.indices_disabled = list(), set()
