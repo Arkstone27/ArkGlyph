@@ -1,12 +1,14 @@
 from PySide6.QtWidgets import (QGridLayout, QSpinBox, QGraphicsScene, QGraphicsView, QTableWidget,
                                QGraphicsPathItem, QMenu)
-from PySide6.QtCore import Qt, QRectF, QPointF, QSize
-from PySide6.QtGui import QCursor, QPixmap, QPainterPath
+from PySide6.QtCore import Qt, QRectF, QPointF
+from PySide6.QtGui import QCursor, QPixmap, QPainterPath, QKeySequence
 
 import pandas as pd
 from time import time
+from math import atan2, degrees
 
-from interface.traitement_style import icones, couleurs_zones, creation_btn_simple
+from interface.traitement_style import icones, couleurs_zones, creation_btn_simple, palette_dev
+from interface.variables import variables, widgets_interface
 from gestion_lot.Lot import Lot
 
 def create_fake_data():
@@ -33,6 +35,10 @@ class VueScene(QGraphicsView):
         self.point_fin = None
         self.rectangle_actuel = None
 
+        # Mode développeur
+        self.point_depart_rotation = None
+        self.side = "GAUCHE"
+
         # Widgets
         self.spin_box = SpinBoxPages(self)
         self.spin_box.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
@@ -41,9 +47,11 @@ class VueScene(QGraphicsView):
 
         # Menu déroulant
         self.menu_deroulant = QMenu(self)
-        self.action_dupliquer = self.menu_deroulant.addAction("Dupliquer (D)")
+        self.action_dupliquer = self.menu_deroulant.addAction(icones["copy"], "Dupliquer")
+        self.action_dupliquer.setShortcut(QKeySequence("D"))
 
-        self.action_supprimer = self.menu_deroulant.addAction("Supprimer (S)")
+        self.action_supprimer = self.menu_deroulant.addAction(icones["delete"], "Supprimer")
+        self.action_supprimer.setShortcut(QKeySequence("S"))
 
         self.menu_deroulant.addSeparator()
         self.menu_types = MenuTypes(self)
@@ -109,6 +117,9 @@ class VueScene(QGraphicsView):
         super().wheelEvent(event)
 
     def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.RightButton:
+            self.viewport().setCursor(Qt.CursorShape.CrossCursor)
+
         point_click = self.mapToScene(event.position().toPoint()) # Convertit les coos de la fenêtre en coos de la scène
         if event.button() == Qt.MouseButton.RightButton and self.point_dans_scene(point_click):
             item_dessous = self.itemAt(event.pos())
@@ -116,16 +127,16 @@ class VueScene(QGraphicsView):
             if isinstance(item_dessous, ZoneTexteItem):
                 item_dessous.setSelected(True)
 
-            else:
+            elif not variables.mode_developpeur:
                 self.point_depart = point_click
-                self.rectangle_actuel = None
+
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event):
         if self.point_depart and (event.buttons() &  Qt.MouseButton.RightButton):
             point_actuel = self.mapToScene(event.position().toPoint())
 
-            if self.point_dans_scene(point_actuel):
+            if self.point_dans_scene(point_actuel) and not variables.mode_developpeur:
                 rectangle = QRectF(self.point_depart, point_actuel).normalized()
 
                 path = QPainterPath()
@@ -147,7 +158,24 @@ class VueScene(QGraphicsView):
         super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event):
-        if event.button() == Qt.MouseButton.RightButton and self.rectangle_actuel:
+        self.viewport().setCursor(Qt.CursorShape.OpenHandCursor)
+
+        if event.button() == Qt.MouseButton.RightButton:
+            if self.rectangle_actuel is None:
+                if not variables.mode_developpeur:
+                    return
+                point_actuel = self.mapToScene(event.position().toPoint())
+                if self.point_depart_rotation:
+                    angle = calcul_rotation(self.point_depart_rotation, point_actuel)
+                    variables.angle_actuel = angle
+                    widgets_interface.widget_rotation.update_angle()
+                    self.side = "GAUCHE" if self.scene.w / 2 > point_actuel.x() else "DROITE"
+
+                    self.point_depart_rotation = None
+                else:
+                    self.point_depart_rotation = point_actuel
+                return
+
             rectangle = self.rectangle_actuel.boundingRect()
             if rectangle.width() < 30 or rectangle.height() < 30: # On retire les zones trop petites
                 self.scene.removeItem(self.rectangle_actuel)
@@ -158,8 +186,7 @@ class VueScene(QGraphicsView):
             self.rectangle_actuel.setBrush(brush)
 
             self.scene.zones_textes.append(ZoneTexte(self.rectangle_actuel, lien_tableau))
-        elif event.button() == Qt.MouseButton.LeftButton:
-            self.update_position()
+            self.rectangle_actuel = None
 
         super().mouseReleaseEvent(event)
 
@@ -216,6 +243,23 @@ class VueScene(QGraphicsView):
     def changer_lien_zone(self, indice_type: int):
         self.scene.changer_lien_zone(indice_type)
 
+    def save_rotation(self):
+        if self.scene.lot is None:
+            return
+        indice_side = {"GAUCHE": 0, "DROITE": 1}.get(self.side, 0)
+
+        self.scene.lot.changer_rotation(variables.angle_actuel, self.scene.indice_page, indice_side)
+
+def calcul_rotation(point_depart: QPointF, point_fin: QPointF):
+    if point_fin.x() < point_depart.x():
+        point_depart, point_fin = point_fin, point_depart
+
+    dx = point_fin.x() - point_depart.x()
+    dy = point_fin.y() - point_depart.y()
+
+    angle = atan2(dy, dx)
+    return degrees(angle)
+
 class SpinBoxPages(QSpinBox):
     def __init__(self, vue_scene: VueScene):
         super().__init__()
@@ -246,7 +290,7 @@ class SceneLot(QGraphicsScene):
         self.data = create_fake_data()
 
         self.indice_page = 0
-        self.page = QPixmap(self.lot.get_chemins_pages()[self.indice_page])
+        self.page = QPixmap(self.get_chemin_page())
 
         self.page_item = self.addPixmap(self.page)
         self.etat_zoom, self.transformation, self.centre = 0, None, None
@@ -255,12 +299,15 @@ class SceneLot(QGraphicsScene):
         # Initialisation des zones de textes
         self.zones_textes = list()
 
+    def get_chemin_page(self):
+        return self.lot.get_chemins_pages()[self.indice_page]
+
     def changer_page(self, new_indice):
         if self.indice_page == new_indice:
             return
         self.indice_page = new_indice
 
-        self.page = QPixmap(self.lot.chemins_pages[self.indice_page])
+        self.page = QPixmap(self.get_chemin_page())
         self.page_item.setPixmap(self.page)
 
         if self.page.width() > self.w or self.page.height() > self.h:
@@ -288,8 +335,6 @@ class SceneLot(QGraphicsScene):
             if zone_texte.scene_rectangle == scene_rectangle or (scene_rectangle is None and zone_texte.scene_rectangle.isSelected()):
                 zone_texte.changer_lien(lien_tableau, *couleurs_zones[lien_tableau%len(couleurs_zones)])
                 break
-
-
 class ZoneTexteItem(QGraphicsPathItem):
     def __init__(self, path, scene, parent=None):
         super().__init__(path, parent)
