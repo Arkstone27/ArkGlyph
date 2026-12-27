@@ -63,8 +63,10 @@ def ouverture_navigateur(url_lot: str, signaux):
                 save_img(page_visio, chemin_lot, n_page)
             page_visio.close()
             page.close()
+            contexte.close()
 
-            creation_json(chemin_lot, url_lot)
+    signaux.status.emit("Creation de data.json...", 0)
+    creation_json(chemin_lot, url_lot)
     return False, nom_lot
 
 def ouvre_visionneuse(page, contexte):
@@ -126,5 +128,4 @@ creation_dossier_lots()
 
 if __name__ == '__main__':
     url = "https://archives.calvados.fr/ark:/52329/2637kfglmnz5"
-    # url = "https://archives.calvados.fr/ark:/52329/7mjpxsw1b3vc/9be33799-7f59-4169-b614-9f2f9c91cf53"
     print(is_valide(url))
