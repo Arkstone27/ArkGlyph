@@ -1,8 +1,11 @@
-from PySide6.QtWidgets import QVBoxLayout, QHBoxLayout, QListWidget, QFrame, QLabel, QListWidgetItem, QPushButton
-from PySide6.QtCore import QSize, Qt, QThreadPool, QRunnable, QObject, Signal, Slot, QObject, QTimer
+from PySide6.QtWidgets import QVBoxLayout, QHBoxLayout, QListWidget, QFrame, QLabel, QListWidgetItem, QPushButton, QWidget
+from PySide6.QtCore import QSize, Qt, QThreadPool, QRunnable, Signal, Slot, QObject, QTimer
 
 from interface.traitement_style import icones, Icon
+from interface.variables import widgets_interface
+
 from gestion_lot.download_lot import download_lot
+
 
 class ListProcessus(QListWidget):
     def __init__(self, frame_centre):
@@ -133,6 +136,7 @@ class ListNotifs(QListWidget):
 class InfosNotif(QFrame):
     def __init__(self, titre_notif: str, infos: str, warning: bool, temps_vanish: int, liste_notifs: ListNotifs):
         super().__init__()
+        self.liste_notifs = liste_notifs
 
         # Widgets
         icone = icones["warning"] if warning else icones["notification"]
@@ -150,8 +154,15 @@ class InfosNotif(QFrame):
         self.label_status = QLabel(clean_infos(infos))
         self.label_status.setObjectName("texte")
 
+        if temps_vanish != 0:
+            self.taille = 350
+
+            self.barre_duration = QWidget(self)
+            self.barre_duration.setObjectName("duration")
+            self.barre_duration.setFixedHeight(3)
+
         # Disposition
-        self.disposition = QHBoxLayout(self)
+        self.disposition = QHBoxLayout()
         self.disposition_icon = QVBoxLayout()
         self.disposition_icon.addWidget(big_icon)
         self.disposition_icon.addStretch(1)
@@ -165,13 +176,23 @@ class InfosNotif(QFrame):
         self.disposition.addLayout(self.disposition_v, 1)
         self.disposition.addWidget(self.btn_fermer, 0, Qt.AlignmentFlag.AlignTop)
 
+        self.disposition_all = QVBoxLayout(self)
+        self.disposition_all.addLayout(self.disposition)
+
         # Timer (si besoin) (temps_vanish en ms)
         if temps_vanish != 0:
-            self.timer =QTimer(self)
-            self.timer.setSingleShot(True)
+            self.disposition_all.addWidget(self.barre_duration)
 
-            self.timer.timeout.connect(lambda l=liste_notifs: l.supprimer_notif(self))
-            self.timer.start(temps_vanish)
+            self.timer_duration = QTimer(self)
+            self.timer_duration.timeout.connect(lambda x=0: self.update_duration())
+            self.timer_duration.start(int(temps_vanish / self.taille))
+
+    def update_duration(self):
+        self.taille -= 1
+        self.barre_duration.setMaximumWidth(self.taille)
+
+        if self.taille == 0:
+            self.liste_notifs.supprimer_notif(self)
 
 def coupure_intelligente(ligne, indice_max):
     while ligne[indice_max] != " " and indice_max > 0:
@@ -205,19 +226,11 @@ class Gestion_Processus(QObject): # En parallèle
         super().__init__()
         self.thread_pool = QThreadPool()    
 
-    def set_widgets(self, fenetre_principale):
-        self.liste_processus = fenetre_principale.frame_centre.liste_processus
-        self.liste_notifs = fenetre_principale.frame_centre.liste_notifs
-
-        self.frame_ajout = fenetre_principale.frame_centre.frame_ajout
-        self.widget_download1 = fenetre_principale.sidebar_outils.widget_download
-        self.widget_download2 = self.frame_ajout.widget_download
-
     def download_lot(self, url_lot):
-        self.widget_download1.set_actif(False)
-        self.widget_download2.set_actif(False)
+        widgets_interface.widget_download_sidebar.set_actif(False)
+        widgets_interface.widget_download_frame_ajout.set_actif(False)
 
-        self.info_processus_download: InfosProcessus = self.liste_processus.ajout_processus("Téléchargement")
+        self.info_processus_download: InfosProcessus = widgets_interface.liste_processus.ajout_processus("Téléchargement")
         worker = DownloadWorker(url_lot)
 
         worker.signaux.status.connect(self.update_download)
@@ -237,14 +250,14 @@ class Gestion_Processus(QObject): # En parallèle
         print(status)
         self.sender()
         if reussite:
-            self.liste_notifs.ajout_notif("Téléchargement", status, False, 10000)
+            widgets_interface.liste_notifs.ajout_notif("Téléchargement", status, False, 10000)
         else:
-            self.liste_notifs.ajout_notif("Attention !", status, True, 10000)
-        self.liste_processus.fin_processus(self.info_processus_download)
+            widgets_interface.liste_notifs.ajout_notif("Attention !", status, True, 10000)
+        widgets_interface.liste_processus.fin_processus(self.info_processus_download)
 
-        self.widget_download1.set_actif(True)
-        self.widget_download2.set_actif(True)
-        self.frame_ajout.update_lots()
+        widgets_interface.widget_download_sidebar.set_actif(True)
+        widgets_interface.widget_download_frame_ajout.set_actif(True)
+        widgets_interface.frame_ajout.update_lots()
 
 class DownloadWorker(QRunnable):
     def __init__(self, url_lot: str):
