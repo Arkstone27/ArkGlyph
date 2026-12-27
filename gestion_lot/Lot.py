@@ -10,7 +10,7 @@ class Lot:
         self.chemin_lot = chemin_lot
         self.chemins_pages = None
 
-        self.nb_pages = len(list(self.chemin_lot.glob("*.jpg")))
+        self.nb_pages = count_pages(self.chemin_lot)
         self.nom = remplacer(self.chemin_lot.name)
         self.get_data_json()
 
@@ -18,49 +18,53 @@ class Lot:
         with open(self.chemin_lot / "data.json", "r", encoding="utf-8") as fichier:
             data = json.load(fichier)
 
-        self.width_max, self.height_max = data["width_max"], data["height_max"]
         self.date_download = data["date_download"]
         self.url = data["url"]
         self.date_download = data["date_download"]
 
-        if data["page_data"] is None:
-            self.page_data = None
-        else:
-            self.page_data = np.array([(data["page_data"] >> i) & 1 for i in range(self.nb_pages)], dtype=bool)
-        self.lot_process = self.width_max is not None # Si le lot à déjà été traité
+        self.data_disqualified = int_vers_bools(data["data_disqualified"], self.nb_pages)
+        self.data_double = int_vers_bools(data["data_double"], self.nb_pages)
+        self.data_rotation = list_vers_array(data["data_rotation"], (self.nb_pages, 2))
    
     def get_chemins_pages(self):
         if self.chemins_pages is None:
-            self.chemins_pages = list(self.chemin_lot.glob("*.jpg"))
-            self.chemins_pages.sort(key=lambda chemin_page: int(chemin_page.stem))
+            self.chemins_pages = get_chemins_pages(self.chemin_lot)
         return self.chemins_pages
 
-def post_traitement(lot):
-    width_max, height_max = 0, 0
-    page_data = np.ones(lot.nb_pages, dtype=bool)
+    def save_json(self):
+        data = {
+            "url": self.url,
+            "date_download": self.date_download,
 
-    # Recherche des dimensions maximales
-    for chemin_page in lot.chemins_pages:
-        img = Image.open(chemin_page)
-        w, h = img.size
+            "data_disqualified": bools_vers_int(self.data_disqualified),  # Les pages à lire
+            "data_double": bools_vers_int(self.data_double),
+            "data_rotation": list(self.data_rotation.flatten()),
+        }
 
-        if w > width_max:width_max = w
-        if h > height_max:height_max = h
+        save_json(data, self.chemin_lot)
 
-    # Disqualification des images 2x plus petite que le max
-    nb_pixels = (width_max*height_max) / 2
-    for indice, chemin_page in enumerate(lot.chemins_pages):
-        img = Image.open(chemin_page)
-        w, h = img.size
+    def changer_rotation(self, rotation: float, indice_page: int, indice_side: int):
+        if not self.data_double[indice_page]:
+            indice_side = 0
+        self.data_rotation[indice_page, indice_side] = rotation
 
-        if w*h < nb_pixels:
-            page_data[indice] = False
+def count_pages(chemin_lot: Path):
+    return len(list(chemin_lot.glob("*.jpg")))
 
-    packed_byte_array = np.packbits(page_data.astype(np.uint8))
-    page_data_int = int.from_bytes(packed_byte_array, byteorder="big")
+def get_chemins_pages(chemin_lot):
+    chemins_pages = list(chemin_lot.glob("*.jpg"))
+    chemins_pages.sort(key=lambda chemin_page: int(chemin_page.stem))
+    return chemins_pages
 
-    creation_json(lot.chemin_lot, lot.url, width_max, height_max, page_data_int)
-    lot.get_data_json()
+def int_vers_bools(n: int, nb_pages: int):
+    return np.array([(n >> i) & 1 for i in range(nb_pages)], dtype=bool)
+
+def bools_vers_int(array_bools):
+    packed_byte_array = np.packbits(array_bools.astype(np.uint8))
+    return int.from_bytes(packed_byte_array, byteorder="big")
+
+def list_vers_array(liste: list, shape: tuple):
+    return np.array(liste).reshape(shape)
 
 def remplacer(nom_lot):
     return nom_lot.replace("~", "/").replace("#", ":")
@@ -118,15 +122,51 @@ def get_lots_saved(lots_show: list[Lot], type_trie: str="nb_pages"):
     trie_lots(lots, type_trie)
     return lots
 
-def creation_json(chemin_lot: Path, url_lot: str, width_max=None, height_max=None, page_data=None):
+def creation_json(chemin_lot: Path, url_lot: str):
+    nb_pages = count_pages(chemin_lot)
+    chemins_pages = get_chemins_pages(chemin_lot)
+
+    width_max, height_max = 0, 0
+    data_disqualified = np.zeros(nb_pages, dtype=bool)
+    data_double = np.zeros(nb_pages, dtype=bool)
+
+    # Recherche des dimensions maximales & classification des doubles pages
+    for indice, chemin_page in enumerate(chemins_pages):
+        img = Image.open(chemin_page)
+        w, h = img.size
+
+        # Dimensions maximales
+        if w > width_max:width_max = w
+        if h > height_max:height_max = h
+
+        # Classification des doubles pages
+        if w >= h:
+            data_double[indice] = True
+    # Disqualification des images 2x plus petite que le max
+    nb_pixels = (width_max*height_max) / 2
+    for indice, chemin_page in enumerate(chemins_pages):
+        img = Image.open(chemin_page)
+        w, h = img.size
+
+        if w*h < nb_pixels:
+            data_disqualified[indice] = True
+
+    # 1000.0 angle énorme pour signifier que la valeur n'a pas été rentré par l'utilisateur
+    data_rotation = [1000.0 for _ in range(nb_pages*2)]
+
     data = {
-        "width_max": width_max,
-        "height_max": height_max,
         "url": url_lot,
-        "page_data": page_data, # Les pages à lire
-        "date_download": time()
+        "date_download": time(),
+
+        "data_disqualified": bools_vers_int(data_disqualified), # Les pages à lire
+        "data_double": bools_vers_int(data_double),
+        "data_rotation": data_rotation,
     }
 
+    save_json(data, chemin_lot)
+
+
+def save_json(data: dict, chemin_lot: Path):
     with open(chemin_lot / "data.json", "w", encoding="utf-8") as fichier:
         json.dump(data, fichier, indent=4, ensure_ascii=False)
 
@@ -145,6 +185,6 @@ if __name__ == '__main__':
         print(lot_1.chemins_pages, "\n")
 
         post_traitement(lot_1)
-        print(lot_1.nom, lot_1.page_data, lot_1.width_max, lot_1.height_max)
+        print(lot_1.nom, lot_1.data_disqualified, lot_1.width_max, lot_1.height_max)
 
 
