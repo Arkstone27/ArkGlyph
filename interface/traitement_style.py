@@ -7,17 +7,20 @@ from PySide6.QtSvg import QSvgRenderer
 palette = {
     "pbgdark": "#0e0e11",
     "pbgall": "#18181b",
-    "pbglight": "#303035",
+    "pbglight": "#1f1f23",
+    "pbgbright": "#303035",
 
     "ptextsimple": "#ededee",
     "ptextmuted": "#69696f",
     "pborder": "#383152",
     "pseparator": "#303035",
+    "phover": "#4E4572",
 
     "pgradient": "qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:0.273, stop:0 #242428, stop:1 #18181b)",
 
     "pprimary": "#6b32f5",
     "psecondary": "#e5ff90",
+    "pprimdark": "#7243e4",
     "pprimlight": "#7b55fd",
     "pred": "#f36259"
 }
@@ -44,18 +47,26 @@ chemins_icones = (Path("interface") / "resources" /"dark-icons").glob("*.svg")
 for chemin_icone in chemins_icones:
     icones[chemin_icone.name.replace(".svg", "")] = QIcon(str(chemin_icone))
 
-def creation_brush_pen_zone(r, v, b):
-    return QBrush(QColor(r, v, b, 100)), QPen(QColor(r,v,b), 2)
+def creation_brush_pen(r, v, b, pensize: int=2):
+    pen = QPen(QColor(r,v,b), pensize)
+    pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+
+    return QBrush(QColor(r, v, b, 100)), pen
 
 couleurs = ((67, 48, 117), (103, 48, 117), (48, 62, 117), (48, 97, 117), (117, 48, 97), (48, 117, 102), (117, 48, 62))
-couleurs_zones = [creation_brush_pen_zone(*couleur) for couleur in couleurs]
+couleurs_zones = [creation_brush_pen(*couleur) for couleur in couleurs]
 couleurs_hexs = [QColor(*couleur, 100).name()  for couleur in couleurs]
 
-def creation_btn_simple(nom_icone: str, transparent=False, square=True):
+palette_dev = creation_brush_pen(32, 167, 139, 6)
+
+def creation_btn_simple(nom_btn: str, transparent=False, square=True):
     btn = QPushButton()
     btn.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
 
-    btn.setIcon(icones[nom_icone])
+    if nom_btn not in icones:
+        btn.setText(nom_btn)
+    else:
+        btn.setIcon(icones[nom_btn])
     btn.setIconSize(QSize(20, 20))
 
     if transparent:btn.setObjectName("Trans")
