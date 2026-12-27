@@ -28,11 +28,23 @@ QLabel#titre:disabled {
     color: ptextmuted;
 }
 
-QLabel#texte {
+QLabel#texte, QLabel#textesidebar {
     background: transparent;
     font-size: 16px;
     color: ptextmuted;
 }
+
+QLabel#TextInfo {
+    background: pbgall;
+    font-size: 14px;
+
+    padding: 6px;
+    padding-left: 12px;
+    padding-right: 12px;
+    border-radius: 6px;
+
+}
+
 
 QLabel#MiniInfo {
     background: transparent;
@@ -42,14 +54,15 @@ QLabel#MiniInfo {
 
 QPushButton {
     background: pbgdark;
-    color: ptextmuted;
+    color: ptextsimple;
 
     border-radius: 6px;
     border: 1px solid pborder;
 
     height: 34px;
     min-width: 22px;
-    font-size: 16px;
+    font-size: 10px;
+    font-weight: bold;
     padding-left: 6px;
     padding-right: 6px;
 }
@@ -96,7 +109,7 @@ QPushButton#Trans {
 }
 
 QPushButton#Trans::hover {
-    background: pbglight;
+    background: pbgbright;
     border: 1px solid transparent;
     border-radius: 6px;
 }
@@ -104,9 +117,7 @@ QPushButton#Trans::hover {
 QPushButton#Red {
     background: transparent;
     color: ptextmuted;
-
-    border-radius: 6px;
-    border: 1px solid pred;
+    border: none;
 
     height: 34px;
     min-width: 22px;
@@ -116,13 +127,12 @@ QPushButton#Red {
 }
 
 QPushButton#Red::hover {
-    background: pgradient;
+    border-radius: 6px;
+    border: 1px solid pred;
 }
 
 QScrollBar {
-    background: pbgdark;
-    border-left: 1px solid pseparator;
-    border-radius: 6px;
+    background: transparent;
 }
 
 QScrollBar::sub-page, QScrollBar::add-page {
@@ -130,21 +140,20 @@ QScrollBar::sub-page, QScrollBar::add-page {
 }
 
 QScrollBar::handle {
-    background: pbglight;
-    border-radius: 6px;
+    background: pseparator;
+    border-radius: 3px;
 }
 
 QScrollBar::handle:hover {
-    border: 1px solid pborder;
-    background: pseparator;
+    background: pborder;
 }
 
 QScrollBar:horizontal {
-    height: 14px;
+    height: 8px;
 }
 
 QScrollBar:vertical {
-    width: 14px;
+    width: 8px;
 }
 
 QScrollBar::add-line, QScrollBar::sub-line {
@@ -172,7 +181,7 @@ QTabBar {
 }
 
 QTabBar::tab::hover {
-    background: pbglight;
+    background: pbgbright;
     border: 1px solid transparent;
     border-radius: 6px;
 }
@@ -184,7 +193,7 @@ QTabBar::tab::selected {
 }
 
 QTabBar::tab::selected::hover {
-    background: pbglight;
+    background: pbgbright;
 }
 
 QFrame#Ajout, QGraphicsView {
@@ -205,7 +214,7 @@ QListWidget::item {
 }
 
 QListWidget::item:selected, QListWidget::item:hover {
-    background: pbglight;
+    background: pbgbright;
 }
 
 QSpinBox#Pages {
@@ -276,30 +285,27 @@ QLineEdit#Type {
 }
 
 QMenu {
-    background: pborder;
-    padding: 5px;
+    background: pgradient;
 }
 
 QMenu::separator {
     background: pseparator;
-    height: 2px;
-
+    height: 1px;
 }
 
 QMenu::item {
-    padding-left: 5px;
-    padding-right: 20px;
-    font-size: 16px;
+    margin: 2px;
+    padding: 3px;
+
+    font-size: 14px;
     color: ptextsimple;
 }
 
 QMenu::item:selected {
-    background: pbglight;
-    padding-left: 10px;
-    padding-right: 5px;
+    background: phover;
 
-    border: 2px solid transparent;
-    border-radius: 6px;
+    border: 0px solid transparent;
+    border-radius: 3px;
 }
 
 QListWidget#Process {
@@ -308,7 +314,7 @@ QListWidget#Process {
 }
 
 QListWidget#Process::item {
-    background: rgba(24, 24, 27, 200);
+    background: rgba(24, 24, 27, 240);
     border: 1px solid pborder;
     border-radius: 6px;
 
@@ -318,4 +324,80 @@ QListWidget#Process::item {
 
 QListWidget#Process::item QFrame {
     background: transparent;
+}
+
+QWidget#duration {
+    background: pborder;
+}
+
+QFrame#Settings {
+    border: 1px solid transparent;
+    border-radius: 6px;
+
+    background: pbgall;
+}
+
+QFrame#SideBarSettings {
+    background: transparent;
+    border-bottom-left-radius: 4px;
+    border-top-left-radius: 4px;
+
+    border-right: 2px solid pseparator;
+    margin-left: 10px;
+
+}
+
+QScrollArea#ScrollSettings {
+    border: none;
+    padding-top: 14px;
+    padding-right: 6px;
+}
+
+SwitchButton {
+    color: pbgall;
+    border-radius: 10px;
+    padding: 0 5px;
+    margin: 4px;
+
+    min-width: 25px;
+    max-width: 25px;
+    min-height: 13px;
+    max-height: 13px;
+}
+
+QFrame#SectionFeature {
+    background: pbglight;
+    border-radius: 12px;
+
+    margin-bottom: 20px;
+    padding: 10px;
+    padding-bottom: 0px;
+}
+
+QSlider:horizontal {
+    min-height: 20px;
+}
+
+QSlider::groove:horizontal {
+    background: transparent;
+    height: 6px;
+}
+
+QSlider::handle:horizontal {
+    background: ptextsimple;
+    width: 14px;
+    height: 10px;
+    margin: -4px 0;
+    border-radius: 5px;
+}
+
+
+QSlider::sub-page {
+    background: pprimdark;
+    border-radius: 6px;
+}
+
+QSlider::add-page {
+    background: pbgallF;
+    border-radius: 6px;
 }
