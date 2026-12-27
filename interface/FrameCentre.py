@@ -1,4 +1,4 @@
-from PySide6.QtWidgets import QVBoxLayout, QHBoxLayout, QFrame, QStackedWidget, QListWidget, QListWidgetItem, QLabel, QTabBar, QSizePolicy
+from PySide6.QtWidgets import QVBoxLayout, QHBoxLayout, QFrame, QStackedWidget, QListWidget, QListWidgetItem, QLabel, QTabBar, QSizePolicy, QMenu
 from PySide6.QtCore import Qt, QSize, QPoint
 from PySide6.QtGui import QCursor, QMouseEvent
 
@@ -11,6 +11,7 @@ from interface.gestion_processus import ListProcessus, ListNotifs
 from interface.SideBarOutils import WidgetDownload
 
 from gestion_lot.Lot import Lot, get_lots_saved, clean_date, clean_nom, clean_url
+
 class FrameCentre(QFrame):
     def __init__(self, fenetre_principal):
         super().__init__(parent=fenetre_principal)
@@ -42,6 +43,7 @@ class FrameCentre(QFrame):
 
         self.liste_notifs.raise_()
         self.liste_processus.raise_()
+
     def action_ajout(self):
         self.centre.setCurrentIndex(0)
         self.barre_superieure.action_ajout(len(self.lots_ouverts))
@@ -66,6 +68,10 @@ class FrameCentre(QFrame):
         self.liste_processus.update_position()
         self.liste_notifs.update_position()
 
+    def save_lots(self):
+        for lot in self.lots_ouverts:
+            lot.save_json()
+
 class BarreSuperieure(QFrame):
     def __init__(self, frame_centre: FrameCentre):
         super().__init__(parent=frame_centre)
@@ -87,6 +93,7 @@ class BarreSuperieure(QFrame):
         self.btn_ajout.hide()
 
         self.btn_settings = creation_btn_simple("settings", True)
+        self.btn_settings.clicked.connect(self.frame_centre.fenetre_principal.switch_settings)
 
         self.btn_reduire = creation_btn_simple("minus", True)
         self.btn_reduire.clicked.connect(self.frame_centre.fenetre_principal.showMinimized)
@@ -96,6 +103,10 @@ class BarreSuperieure(QFrame):
 
         self.btn_fermer = creation_btn_simple("close", True)
         self.btn_fermer.clicked.connect(self.frame_centre.fenetre_principal.close)
+
+        # Menu
+        self.menu = QMenu(self)
+        self.action_dev = self.menu.addAction(icones["outils"], "Mode Dev")
 
         # Disposition
         self.disposition = QHBoxLayout(self)
@@ -133,6 +144,8 @@ class BarreSuperieure(QFrame):
 
         if event.button() == Qt.MouseButton.LeftButton and self.window().windowHandle():
             self.window().windowHandle().startSystemMove()
+
+            self.frame_centre.fenetre_principal.normal()
             event.accept()
 
 
@@ -272,6 +285,7 @@ class DefLot(QFrame):
         super().__init__()
         self.setObjectName("Trans")
         self.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
+        self.est_actif = True
 
         # Widgets
         self.label_nom = QLabel(f"ArkGlyph/{lot.nom}")
@@ -283,6 +297,7 @@ class DefLot(QFrame):
         self.btn_supprimer = creation_btn_simple("trash")
         self.btn_supprimer.setObjectName("Red")
         self.btn_supprimer.clicked.connect(lambda checked=False, lot=lot: frame_ajout.supprimer_lot(lot))
+        self.btn_supprimer.hide()
 
         # Disposition
         self.disposition_v = QVBoxLayout()
@@ -298,3 +313,14 @@ class DefLot(QFrame):
         self.setCursor(QCursor(Qt.CursorShape.ForbiddenCursor))
         self.label_nom.setEnabled(False)
         self.btn_supprimer.hide()
+
+        self.est_actif = False
+
+    def enterEvent(self, event):
+        if self.est_actif:
+            self.btn_supprimer.show()
+        super().enterEvent(event)
+
+    def leaveEvent(self, event):
+        self.btn_supprimer.hide()
+        super().leaveEvent(event)
