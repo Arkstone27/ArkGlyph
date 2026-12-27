@@ -1,9 +1,11 @@
 from PySide6.QtWidgets import QApplication, QVBoxLayout, QHBoxLayout, QGridLayout, QFrame, QWidget, QLabel, QLineEdit
-from PySide6.QtCore import Qt, QSize, QMimeData, QRect, QPoint
-from PySide6.QtGui import QCursor, QDrag, QPixmap, QPainter
+from PySide6.QtCore import Qt, QMimeData, QRect, QPoint
+from PySide6.QtGui import QDrag, QPixmap, QPainter
 
 from interface.traitement_style import icones, couleurs_hexs, IconLabel, Icon, creation_btn_simple
 from interface.gestion_processus import gestion_processus
+
+from interface.variables import variables, widgets_interface
 from gestion_lot.download_lot import is_valide
 
 class SideBarOutils(QFrame):
@@ -22,17 +24,14 @@ class SideBarOutils(QFrame):
         self.btn_show_hide = creation_btn_simple("hide", True)
         self.btn_show_hide.clicked.connect(self.switch_visible)
 
-        self.label_outils = IconLabel(icones["outils"], "Outils", 20, "Titre")
-
-        self.label_download = QLabel("Téléchargement")
         self.widget_download = WidgetDownload(self)
+        self.section_download = SectionFeature("Téléchargement", "Sauvegarder un lot en ligne", self.widget_download)
 
-        self.label_types = QLabel("Types")
         self.widget_types = WidgetTypes(self)
+        self.section_types = SectionFeature("Sélection", "Noms des colonnes", self.widget_types)
 
-        # Styles
-        self.label_download.setObjectName("Titre")
-        self.label_types.setObjectName("Titre")
+        self.widget_rotation = WidgetRotation(self)
+        self.section_rotation = SectionFeature("Rotation", "A partir d'une ligne", self.widget_rotation)
 
         # Disposition
         self.disposition = QVBoxLayout(self)
@@ -40,17 +39,11 @@ class SideBarOutils(QFrame):
 
         self.disposition.addWidget(self.label_titre)
         self.disposition.addWidget(self.icon_titre)
-        self.disposition.addSpacing(15)
+        self.disposition.addSpacing(30)
 
-        self.disposition.addWidget(self.label_outils)
-        self.disposition.addSpacing(10)
-
-        self.disposition.addWidget(self.label_download)
-        self.disposition.addWidget(self.widget_download)
-        self.disposition.addSpacing(10)
-
-        self.disposition.addWidget(self.label_types)
-        self.disposition.addWidget(self.widget_types)
+        self.disposition.addWidget(self.section_download)
+        self.disposition.addWidget(self.section_types)
+        self.disposition.addWidget(self.section_rotation)
 
         self.disposition.addStretch(1)
         self.disposition.addWidget(self.btn_show_hide, 1, Qt.AlignmentFlag.AlignRight)
@@ -62,19 +55,39 @@ class SideBarOutils(QFrame):
 
         if self.visible:
             self.btn_show_hide.setIcon(icones["show"])
-            self.setFixedWidth(250)
+            self.setFixedWidth(350)
 
-            for widget in (self.label_titre, self.label_outils, self.label_download, self.widget_download, self.label_types, self.widget_types):
+            for widget in (self.label_titre, self.section_download, self.section_types, self.section_rotation):
                 widget.show()
             self.icon_titre.hide()
         else:
             self.btn_show_hide.setIcon(icones["hide"])
             self.setFixedWidth(54)
 
-            for widget in (self.label_titre, self.label_outils, self.label_download, self.widget_download, self.label_types, self.widget_types):
+            for widget in (self.label_titre, self.section_download, self.section_types, self.section_rotation):
                 widget.hide()
             self.icon_titre.show()
 
+class SectionFeature(QFrame):
+    def __init__(self, titre: str, description: str, widget_feature):
+        super().__init__()
+        self.setObjectName("SectionFeature")
+
+        # Widgets
+        self.label_titre = QLabel(titre)
+        self.label_titre.setObjectName("Titre")
+
+        self.label_description = QLabel(description)
+        self.label_description.setObjectName("MiniInfo")
+
+        # Disposition
+        self.disposition = QVBoxLayout(self)
+
+        self.disposition.addWidget(self.label_titre)
+        self.disposition.addWidget(self.label_description)
+        self.disposition.addSpacing(5)
+
+        self.disposition.addWidget(widget_feature)
 
 class WidgetDownload(QWidget):
     def __init__(self, parent, centrer=False):
@@ -91,7 +104,7 @@ class WidgetDownload(QWidget):
         self.btn_download = creation_btn_simple("global-search")
         self.btn_download.clicked.connect(self.download_url)
 
-        self.label_erreur = IconLabel(icones["warning"], "Url invalide !", 14, "MiniInfo")
+        self.label_erreur = IconLabel(icones["smallwarning"], "Url invalide !", 14, "MiniInfo")
 
         # Disposition
         self.disposition = QVBoxLayout(self)
@@ -193,7 +206,6 @@ class WidgetTypes(QWidget):
         self.noms_type[indice] = new_nom
         self.sidebar.fenetre_principale.frame_centre.vue_scene.menu_types.update_types(self.noms_type)
 
-
 class WidgetType(QLineEdit):
     def __init__(self, nom_type: str, couleur: str, widget_types: WidgetTypes, indice: int):
         super().__init__()
@@ -274,3 +286,36 @@ class WidgetType(QLineEdit):
 
         drag.exec(Qt.DropAction.MoveAction)
         self.debut_drag = None
+
+class WidgetRotation(QFrame): # Mode Développeur
+    def __init__(self, sidebar: SideBarOutils):
+        super().__init__()
+        self.sidebar = sidebar
+
+        # Widgets
+
+        self.label_angle = QLabel("-90°")
+        self.label_angle.setObjectName("TextInfo")
+        self.label_angle.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.label_angle.setMinimumWidth(63)
+
+        self.btn_save = creation_btn_simple("SAUVEGARDER L'ANGLE", False, False)
+        self.btn_save.clicked.connect(self.save_rotation)
+
+        # Disposition
+        self.disposition = QHBoxLayout(self)
+
+        self.disposition.addWidget(self.label_angle)
+        self.disposition.addWidget(self.btn_save)
+
+    def update_angle(self):
+        angle = round(variables.angle_actuel, 2)
+        texte_angle = f"{angle}°"
+        texte_angle = " " * (4-len(texte_angle)) + texte_angle
+
+        self.label_angle.setText(texte_angle)
+
+    def save_rotation(self):
+        widgets_interface.vue_scene.save_rotation()
+
+
