@@ -36,6 +36,7 @@ QLabel#texte, QLabel#textesidebar {
 
 QLabel#TextInfo {
     background: pbgall;
+    color: ptextsimple;
     font-size: 14px;
 
     padding: 6px;

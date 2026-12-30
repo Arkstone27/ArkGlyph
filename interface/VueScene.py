@@ -114,7 +114,6 @@ class VueScene(QGraphicsView):
             self.scene.etat_zoom -= 1
 
         self.update_position()
-        super().wheelEvent(event)
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.RightButton:
@@ -133,6 +132,10 @@ class VueScene(QGraphicsView):
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event):
+        super().mouseMoveEvent(event)
+        if variables.mode_developpeur:
+            return
+
         if self.point_depart and (event.buttons() &  Qt.MouseButton.RightButton):
             point_actuel = self.mapToScene(event.position().toPoint())
 
@@ -155,7 +158,7 @@ class VueScene(QGraphicsView):
                 else:
                     self.rectangle_actuel.setPath(path) # Mise à jour
 
-        super().mouseMoveEvent(event)
+        
 
     def mouseReleaseEvent(self, event):
         self.viewport().setCursor(Qt.CursorShape.OpenHandCursor)
