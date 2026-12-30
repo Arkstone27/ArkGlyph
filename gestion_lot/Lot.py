@@ -114,7 +114,7 @@ def trie_lots(lots: list[Lot], type_trie: str):
         key = lambda lot: lot.date_download
     lots.sort(key=key, reverse=reverse)
 
-def get_lots_saved(lots_show: list[Lot], type_trie: str="nb_pages"):
+def get_lots_saved(lots_show: list[Lot]=list(), type_trie: str="nb_pages"):
     chemins_lot_show = [lot.chemin_lot for lot in lots_show]
 
     chemins_lot = [chemin_lot for chemin_lot in chemin_lots.iterdir() if (chemin_lot.is_dir() and not chemin_lot in chemins_lot_show)]
